@@ -1,0 +1,25 @@
+{
+  "name": "cyberbot-multi",
+  "version": "2.0.0",
+  "description": "Discord Multi-Function Bot — Welcome, Giveaway, Poll, Fun, Auto-Reply",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": ["discord", "bot", "giveaway", "welcome", "poll"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.14.1",
+    "axios": "^1.6.5",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=16.9.0"
+  }
+}

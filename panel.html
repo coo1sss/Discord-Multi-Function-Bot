@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ CyberBot — Neon Control Panel</title>
+  <style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --cyan:   #00ffe7;
+  --pink:   #ff2d78;
+  --gold:   #ffe600;
+  --purple: #9d4edd;
+  --green:  #00c864;
+  --bg0:    #04040e;
+  --bg1:    #080818;
+  --bg2:    #0e0e22;
+  --bg3:    #13132e;
+  --border: rgba(0,255,231,.14);
+  --text:   #b8d4f0;
+  --muted:  #3a5068;
+  --mono:   'Consolas','Courier New',monospace;
+  --ui:     'Segoe UI','Helvetica Neue',sans-serif;
+}
+
+body {
+  font-family: var(--ui);
+  background: var(--bg0);
+  min-height: 100vh;
+  padding: 20px;
+  overflow-x: hidden;
+  color: var(--text);
+}
+
+/* Scanlines */
+body::after {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:999;
+  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.05) 3px,rgba(0,0,0,.05) 4px);
+}
+
+/* Moving grid */
+.grid-bg {
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:
+    linear-gradient(rgba(0,255,231,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,231,.035) 1px,transparent 1px);
+  background-size:64px 64px;
+  animation:gridMove 25s linear infinite;
+}
+@keyframes gridMove { to { background-position:0 64px; } }
+
+/* Glow orbs */
+.orb {
+  position:fixed; border-radius:50%; pointer-events:none; filter:blur(80px); z-index:0;
+  animation:orbPulse 8s ease-in-out infinite;
+}
+@keyframes orbPulse { 0%,100%{opacity:.3} 50%{opacity:.6} }
+
+/* Particles */
+.ptcl {
+  position:fixed; border-radius:50%; pointer-events:none; z-index:1;
+  animation:rise linear infinite;
+}
+@keyframes rise {
+  0%   { transform:translateY(100vh) scale(.5); opacity:0; }
+  15%  { opacity:.7; }
+  85%  { opacity:.4; }
+  100% { transform:translateY(-10vh) scale(1); opacity:0; }
+}
+
+/* Layout */
+.wrap { max-width:1080px; margin:0 auto; position:relative; z-index:2; }
+
+/* ── Header ── */
+.header {
+  background: linear-gradient(135deg,rgba(0,255,231,.07) 0%,rgba(157,78,221,.09) 100%);
+  border:1px solid var(--cyan);
+  border-radius:3px 3px 0 0;
+  padding:20px 28px;
+  display:flex; align-items:center; justify-content:space-between;
+  position:relative; overflow:hidden;
+  box-shadow:0 0 40px rgba(0,255,231,.1), inset 0 1px 0 rgba(0,255,231,.15);
+}
+/* top scan line */
+.header::before {
+  content:''; position:absolute; top:0; left:-100%; width:60%; height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:hScan 4s linear infinite;
+}
+@keyframes hScan { to { left:200%; } }
+/* corner accents */
+.header::after {
+  content:''; position:absolute; bottom:0; right:0;
+  border-bottom:2px solid var(--pink); border-right:2px solid var(--pink);
+  width:24px; height:24px;
+}
+
+.hdr-left { display:flex; align-items:center; gap:16px; }
+.hdr-icon {
+  font-size:2.5em; line-height:1;
+  filter:drop-shadow(0 0 12px var(--cyan)) drop-shadow(0 0 24px rgba(0,255,231,.4));
+  animation:iconGlow 2s ease-in-out infinite;
+}
+@keyframes iconGlow {
+  0%,100%{ filter:drop-shadow(0 0 10px var(--cyan)); }
+  50%    { filter:drop-shadow(0 0 22px var(--cyan)) drop-shadow(0 0 44px rgba(0,255,231,.5)); }
+}
+.hdr-title {
+  color:var(--cyan); font-family:var(--mono); font-size:1.6em;
+  font-weight:700; letter-spacing:4px; text-transform:uppercase;
+  text-shadow:0 0 20px var(--cyan), 0 0 40px rgba(0,255,231,.3);
+}
+.hdr-sub {
+  color:var(--muted); font-family:var(--mono); font-size:.72em;
+  letter-spacing:2px; margin-top:4px;
+}
+
+.hdr-right { display:flex; align-items:center; gap:12px; }
+
+.status-pill {
+  display:flex; align-items:center; gap:7px;
+  background:rgba(0,0,0,.5); border:1px solid var(--muted);
+  padding:6px 14px; border-radius:2px;
+  font-family:var(--mono); font-size:.78em;
+}
+.s-dot { width:7px; height:7px; border-radius:50%; background:var(--muted); }
+.status-pill.online  { border-color:var(--cyan); }
+.status-pill.online  .s-dot { background:var(--cyan); box-shadow:0 0 8px var(--cyan); animation:sdot 1.4s infinite; }
+.status-pill.online  .s-txt { color:var(--cyan); }
+.status-pill.offline .s-dot { background:var(--pink); box-shadow:0 0 6px var(--pink); }
+.status-pill.offline .s-txt { color:var(--pink); }
+@keyframes sdot { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+.btn-hdr {
+  background:transparent; border:1px solid var(--cyan); color:var(--cyan);
+  padding:6px 16px; cursor:pointer; font-family:var(--mono); font-size:.78em;
+  letter-spacing:1px; text-transform:uppercase; border-radius:2px;
+  transition:all .2s;
+}
+.btn-hdr:hover { background:rgba(0,255,231,.1); box-shadow:0 0 14px rgba(0,255,231,.25); }
+
+/* ── Content ── */
+.content {
+  background:var(--bg1);
+  border:1px solid var(--border); border-top:none;
+  border-radius:0 0 3px 3px; padding:22px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+
+/* ── Banners ── */
+.banner {
+  padding:10px 18px; border-radius:2px; margin-bottom:18px;
+  font-family:var(--mono); font-size:.8em; font-weight:600;
+  display:flex; align-items:center; justify-content:center; gap:14px; letter-spacing:.5px;
+}
+.b-warn { background:rgba(255,230,0,.05); border:1px solid rgba(255,230,0,.3); color:var(--gold); }
+.b-ok   { background:rgba(0,255,231,.05); border:1px solid rgba(0,255,231,.3); color:var(--cyan); display:none; }
+.btn-link { background:none; border:none; color:var(--pink); text-decoration:underline; cursor:pointer; font-family:var(--mono); font-size:.9em; }
+
+/* ── Stat cards ── */
+.stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:12px; margin-bottom:22px; }
+.stat-card {
+  background:var(--bg2); border:1px solid var(--border); border-radius:2px;
+  padding:14px 16px; display:flex; align-items:center; gap:12px;
+  transition:border-color .25s, box-shadow .25s; cursor:default;
+  position:relative; overflow:hidden;
+}
+.stat-card::before {
+  content:''; position:absolute; top:0; left:0; width:3px; height:100%;
+  background:var(--cyan); opacity:.5;
+}
+.stat-card:hover { border-color:var(--cyan); box-shadow:0 0 18px rgba(0,255,231,.1); }
+.s-icon { font-size:2em; }
+.s-lbl { color:var(--muted); font-family:var(--mono); font-size:.7em; letter-spacing:1px; text-transform:uppercase; margin-bottom:3px; }
+.s-val { color:var(--cyan); font-family:var(--mono); font-size:1.2em; font-weight:700; text-shadow:0 0 10px rgba(0,255,231,.5); }
+
+/* ── Tabs ── */
+.tabs { display:flex; gap:0; margin-bottom:20px; flex-wrap:wrap; border-bottom:1px solid var(--border); }
+.tab-btn {
+  padding:8px 18px; background:transparent; border:1px solid transparent; border-bottom:none;
+  color:var(--muted); cursor:pointer; font-family:var(--mono); font-size:.76em;
+  letter-spacing:1px; text-transform:uppercase; transition:all .2s;
+  position:relative; top:1px; border-radius:2px 2px 0 0; margin-right:2px;
+}
+.tab-btn:hover { color:var(--text); border-color:var(--border); }
+.tab-btn.active {
+  color:var(--cyan); border-color:var(--cyan); background:rgba(0,255,231,.05);
+  text-shadow:0 0 10px var(--cyan);
+}
+.tab-pane { display:none; }
+.tab-pane.active { display:block; }
+
+/* ── Section ── */
+.sec {
+  background:var(--bg2); border:1px solid var(--border); border-radius:2px;
+  padding:18px; margin-bottom:14px; position:relative; overflow:hidden;
+}
+.sec::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:1px;
+  background:linear-gradient(90deg,var(--cyan),transparent);
+  opacity:.3;
+}
+.sec-hd {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border);
+}
+.sec-hd h2 {
+  color:var(--cyan); font-family:var(--mono); font-size:.9em; font-weight:700;
+  letter-spacing:2px; text-transform:uppercase; text-shadow:0 0 12px rgba(0,255,231,.4);
+}
+.sec-hd h2::before { content:'// '; opacity:.5; }
+.sec-acts { display:flex; gap:8px; }
+
+/* ── Forms ── */
+.form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; }
+.fg { margin-bottom:14px; }
+.fg label {
+  display:flex; align-items:center; gap:7px; margin-bottom:6px;
+  color:var(--muted); font-family:var(--mono); font-size:.73em; letter-spacing:1px; text-transform:uppercase;
+}
+.fg input, .fg textarea {
+  width:100%; padding:9px 12px;
+  background:rgba(0,0,0,.6); border:1px solid var(--border);
+  border-radius:2px; color:var(--text); font-family:var(--mono); font-size:.85em;
+  transition:border-color .2s, box-shadow .2s;
+}
+.fg input:focus, .fg textarea:focus {
+  outline:none; border-color:var(--cyan);
+  box-shadow:0 0 0 2px rgba(0,255,231,.08), 0 0 14px rgba(0,255,231,.06);
+}
+.fg input[readonly], .fg textarea[readonly] { opacity:.4; cursor:not-allowed; }
+.fg textarea { resize:vertical; min-height:76px; }
+.hint { display:block; margin-top:5px; color:var(--muted); font-family:var(--mono); font-size:.7em; }
+.hint code { color:var(--cyan); background:rgba(0,255,231,.07); padding:1px 5px; border-radius:2px; }
+
+.inp-wrap { position:relative; }
+.eye-btn  { position:absolute; right:9px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:.95em; opacity:.45; transition:opacity .2s; }
+.eye-btn:hover { opacity:1; }
+
+/* Toggle */
+.tog-row  { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.tog-lbl  { color:var(--muted); font-family:var(--mono); font-size:.73em; letter-spacing:1px; text-transform:uppercase; }
+.tog      { position:relative; width:44px; height:22px; }
+.tog input{ opacity:0; width:0; height:0; }
+.tog-sl   { position:absolute; cursor:pointer; inset:0; background:rgba(255,255,255,.08); border:1px solid var(--border); border-radius:22px; transition:.3s; }
+.tog-sl::before { content:''; position:absolute; width:16px; height:16px; left:2px; bottom:2px; background:var(--muted); border-radius:50%; transition:.3s; }
+.tog input:checked + .tog-sl { background:rgba(0,255,231,.18); border-color:var(--cyan); }
+.tog input:checked + .tog-sl::before { transform:translateX(22px); background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+
+/* Buttons */
+.btn {
+  padding:9px 24px; border-radius:2px; font-family:var(--mono);
+  font-size:.8em; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+  cursor:pointer; transition:all .2s; display:inline-flex; align-items:center; gap:8px; border:1px solid;
+}
+.btn:hover  { transform:translateY(-1px); }
+.btn:active { transform:translateY(0); }
+.btn:disabled { opacity:.3; cursor:not-allowed; transform:none; }
+.btn-c  { background:rgba(0,255,231,.08); border-color:var(--cyan);  color:var(--cyan);
+          box-shadow:0 0 10px rgba(0,255,231,.1); }
+.btn-c:hover  { background:rgba(0,255,231,.15); box-shadow:0 0 20px rgba(0,255,231,.25); }
+.btn-g  { background:rgba(0,200,100,.08); border-color:var(--green); color:var(--green); }
+.btn-g:hover  { background:rgba(0,200,100,.16); box-shadow:0 0 16px rgba(0,200,100,.25); }
+.btn-r  { background:rgba(255,45,120,.08); border-color:var(--pink);  color:var(--pink); }
+.btn-r:hover  { background:rgba(255,45,120,.16); box-shadow:0 0 16px rgba(255,45,120,.25); }
+.f-acts { margin-top:18px; display:flex; gap:10px; flex-wrap:wrap; }
+.ic-btn { width:30px; height:30px; padding:0; justify-content:center; background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:2px; cursor:pointer; font-size:.85em; transition:all .2s; }
+.ic-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+
+/* Command table */
+.ct { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:.8em; }
+.ct th { background:rgba(0,255,231,.06); color:var(--cyan); padding:8px 12px; text-align:left; border-bottom:1px solid var(--border); text-transform:uppercase; letter-spacing:1px; }
+.ct td { padding:8px 12px; border-bottom:1px solid rgba(255,255,255,.03); }
+.ct tr:hover td { background:rgba(0,255,231,.03); }
+.ctag  { color:var(--cyan); background:rgba(0,255,231,.07); padding:2px 7px; border-radius:2px; border:1px solid rgba(0,255,231,.18); white-space:nowrap; }
+.badge { display:inline-block; padding:2px 7px; border-radius:2px; font-size:.73em; font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+.bg  { background:rgba(255,230,0,.1);  color:var(--gold);   border:1px solid rgba(255,230,0,.25); }
+.bf  { background:rgba(157,78,221,.1); color:#c084fc;       border:1px solid rgba(157,78,221,.3); }
+.bp  { background:rgba(0,200,100,.1);  color:#4ade80;       border:1px solid rgba(0,200,100,.25); }
+.bi  { background:rgba(0,255,231,.08); color:var(--cyan);   border:1px solid var(--border); }
+
+/* Giveaway cards */
+.gw-list { display:flex; flex-direction:column; gap:10px; }
+.gw-card {
+  background:rgba(255,230,0,.04); border:1px solid rgba(255,230,0,.2);
+  border-radius:2px; padding:13px 16px;
+  display:flex; align-items:center; justify-content:space-between;
+  position:relative; overflow:hidden;
+}
+.gw-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--gold); box-shadow:0 0 8px var(--gold); }
+.gw-prize { color:var(--gold); font-family:var(--mono); font-weight:700; font-size:.88em; text-shadow:0 0 8px rgba(255,230,0,.4); }
+.gw-meta  { color:var(--muted); font-family:var(--mono); font-size:.72em; margin-top:4px; }
+.gw-pill  { background:rgba(255,230,0,.12); color:var(--gold); border:1px solid rgba(255,230,0,.25); padding:4px 12px; border-radius:2px; font-family:var(--mono); font-size:.8em; font-weight:700; }
+.empty    { text-align:center; padding:30px; color:var(--muted); font-family:var(--mono); font-size:.82em; }
+.e-icon   { font-size:2.2em; margin-bottom:8px; opacity:.35; }
+
+/* Logs */
+.log-box {
+  height:230px; overflow-y:auto; background:#000; border:1px solid var(--border);
+  border-radius:2px; padding:10px; font-family:var(--mono); font-size:.78em;
+  scrollbar-width:thin; scrollbar-color:rgba(0,255,231,.15) transparent;
+}
+.le { padding:4px 9px; border-radius:1px; margin-bottom:5px; display:flex; align-items:flex-start; gap:10px; animation:lin .2s ease; }
+@keyframes lin { from{opacity:0;transform:translateX(-5px)} to{opacity:1;transform:translateX(0)} }
+.lt { color:var(--muted); flex-shrink:0; }
+.lok  { background:rgba(0,200,80,.06);   border-left:2px solid var(--green); }
+.lok  .lm { color:#4ade80; }
+.lerr { background:rgba(255,45,120,.06); border-left:2px solid var(--pink); }
+.lerr .lm { color:var(--pink); }
+.lwrn { background:rgba(255,230,0,.05);  border-left:2px solid var(--gold); }
+.lwrn .lm { color:var(--gold); }
+.lstp { background:rgba(0,255,231,.05);  border-left:2px solid var(--cyan); }
+.lstp .lm { color:var(--cyan); font-weight:700; }
+
+/* Preview box */
+.prev-lbl { color:var(--muted); font-family:var(--mono); font-size:.7em; text-transform:uppercase; letter-spacing:1px; margin-top:14px; margin-bottom:6px; }
+.prev-box { background:rgba(0,0,0,.5); border:1px solid var(--border); border-radius:2px; padding:12px 14px; color:var(--text); font-size:.88em; line-height:1.8; min-height:44px; }
+
+/* Info box */
+.info-box { padding:12px 14px; background:rgba(255,230,0,.04); border:1px solid rgba(255,230,0,.18); border-radius:2px; color:#c8b800; font-family:var(--mono); font-size:.78em; line-height:1.9; margin-top:13px; }
+
+/* Modal */
+.modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.82); z-index:9999; justify-content:center; align-items:center; backdrop-filter:blur(6px); }
+.modal.active { display:flex; }
+.m-box {
+  background:var(--bg2); border:1px solid var(--cyan); border-radius:3px;
+  width:90%; max-width:400px;
+  box-shadow:0 0 50px rgba(0,255,231,.12), 0 24px 60px rgba(0,0,0,.8);
+  animation:mIn .22s ease;
+}
+@keyframes mIn { from{opacity:0;transform:scale(.93) translateY(-14px)} to{opacity:1;transform:scale(1) translateY(0)} }
+.m-hd {
+  background:linear-gradient(135deg,rgba(0,255,231,.08),rgba(157,78,221,.08));
+  border-bottom:1px solid var(--cyan); padding:14px 20px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.m-hd h3 { color:var(--cyan); font-family:var(--mono); font-size:.9em; text-transform:uppercase; letter-spacing:2px; text-shadow:0 0 12px var(--cyan); }
+.m-close { background:none; border:none; color:var(--muted); font-size:1.5em; cursor:pointer; line-height:1; transition:color .2s; }
+.m-close:hover { color:var(--pink); }
+.m-body { padding:20px; }
+
+/* Footer */
+.footer { text-align:center; padding:16px; color:var(--muted); font-family:var(--mono); font-size:.7em; letter-spacing:1px; margin-top:14px; }
+.footer em { color:var(--cyan); font-style:normal; }
+
+/* Scrollbar */
+* { scrollbar-width:thin; scrollbar-color:rgba(0,255,231,.12) transparent; }
+
+/* Responsive */
+@media (max-width:680px) {
+  .header { flex-direction:column; gap:12px; text-align:center; }
+  .tab-btn { font-size:.7em; padding:7px 10px; }
+  .hdr-title { font-size:1.2em; }
+}
+  </style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="wrap">
+
+<!-- ── HEADER ───────────────────────────────────────── -->
+<div class="header">
+  <div class="hdr-left">
+    <span class="hdr-icon">⚡</span>
+    <div>
+      <div class="hdr-title">CyberBot</div>
+      <div class="hdr-sub">WELCOME · GIVEAWAY · POLL · FUN · AUTO-REPLY</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="status-pill offline" id="bot-status">
+      <span class="s-dot"></span><span class="s-txt">OFFLINE</span>
+    </span>
+    <button class="btn-hdr" id="auth-btn" onclick="showLogin()">// LOGIN</button>
+  </div>
+</div>
+
+<!-- ── CONTENT ──────────────────────────────────────── -->
+<div class="content">
+
+  <div class="banner b-warn" id="b-guest">
+    ▲ GUEST MODE — VIEW ONLY &nbsp;|&nbsp;
+    <button class="btn-link" onclick="showLogin()">&gt;&gt; ADMIN LOGIN</button>
+  </div>
+  <div class="banner b-ok" id="b-admin">
+    ✔ ADMIN ACCESS GRANTED &nbsp;|&nbsp;
+    <button class="btn-link" onclick="logout()">&gt;&gt; LOGOUT</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <span class="s-icon">⏱</span>
+      <div><div class="s-lbl">Uptime</div><div class="s-val" id="uptime">00:00:00</div></div>
+    </div>
+    <div class="stat-card">
+      <span class="s-icon">🎉</span>
+      <div><div class="s-lbl">Giveaways</div><div class="s-val" id="sg">0</div></div>
+    </div>
+    <div class="stat-card">
+      <span class="s-icon">⚡</span>
+      <div><div class="s-lbl">Prefix</div><div class="s-val" id="sp">!</div></div>
+    </div>
+    <div class="stat-card">
+      <span class="s-icon">💬</span>
+      <div><div class="s-lbl">Auto-Replies</div><div class="s-val" id="sa">0</div></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="tab('general')">[ GENERAL ]</button>
+    <button class="tab-btn"        onclick="tab('welcome')">[ WELCOME ]</button>
+    <button class="tab-btn"        onclick="tab('giveaway')">[ GIVEAWAY ]</button>
+    <button class="tab-btn"        onclick="tab('autoreply')">[ AUTO-REPLY ]</button>
+    <button class="tab-btn"        onclick="tab('commands')">[ COMMANDS ]</button>
+    <button class="tab-btn"        onclick="tab('security')">[ SECURITY ]</button>
+  </div>
+
+  <!-- ═══ GENERAL ════════════════════════════════════ -->
+  <div class="tab-pane active" id="pane-general">
+
+    <div class="sec">
+      <div class="sec-hd"><h2>Bot Configuration</h2></div>
+      <form id="cfg-form" onsubmit="saveCfg(event)">
+        <div class="fg">
+          <label>🎫 Discord Bot Token</label>
+          <div class="inp-wrap">
+            <input type="password" id="inp-tok" name="discordToken" placeholder="Paste token here…" readonly>
+            <button type="button" class="eye-btn" onclick="toggleEye('inp-tok',this)">👁</button>
+          </div>
+          <span class="hint">discord.com/developers/applications</span>
+        </div>
+        <div class="fg" style="max-width:170px">
+          <label>⚡ Command Prefix</label>
+          <input type="text" id="inp-pfx" name="commandPrefix" maxlength="5" placeholder="!" readonly>
+        </div>
+        <div class="f-acts" id="cfg-acts" style="display:none">
+          <button type="submit" class="btn btn-c">» SAVE CONFIG</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="sec" id="ctrl-sec" style="display:none">
+      <div class="sec-hd"><h2>Bot Control</h2></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-g" id="btn-start" onclick="startBot()">▶ START BOT</button>
+        <button class="btn btn-r" id="btn-stop"  onclick="stopBot()" disabled>■ STOP BOT</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-hd">
+        <h2>Activity Log</h2>
+        <div class="sec-acts">
+          <button class="ic-btn" onclick="loadCfg()" title="Refresh">↺</button>
+          <button class="ic-btn" onclick="clrLog()"  title="Clear">✕</button>
+        </div>
+      </div>
+      <div class="log-box" id="log-box">
+        <div class="le lstp"><span class="lt">[--:--:--]</span><span class="lm">>> PANEL INITIALIZED</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ WELCOME ════════════════════════════════════ -->
+  <div class="tab-pane" id="pane-welcome">
+    <div class="sec">
+      <div class="sec-hd"><h2>Welcome Bot</h2></div>
+      <form id="wlc-form" onsubmit="saveWlc(event)">
+        <div class="tog-row">
+          <span class="tog-lbl">Enable Welcome Bot</span>
+          <label class="tog"><input type="checkbox" id="wlc-on"><span class="tog-sl"></span></label>
+        </div>
+        <div class="fg">
+          <label>📢 Channel ID</label>
+          <input type="text" id="wlc-ch" placeholder="e.g. 123456789012345678" readonly>
+          <span class="hint">Leave empty → auto-finds #general</span>
+        </div>
+        <div class="fg">
+          <label>💬 Message Template</label>
+          <textarea id="wlc-msg" rows="3" placeholder="Welcome message…" readonly oninput="updatePrev()"></textarea>
+          <span class="hint">Variables: <code>{user}</code> <code>{server}</code> <code>{count}</code> <code>{name}</code></span>
+        </div>
+        <div class="prev-lbl">// LIVE PREVIEW</div>
+        <div class="prev-box" id="wlc-prev">&nbsp;</div>
+        <div class="f-acts" id="wlc-acts" style="display:none">
+          <button type="submit" class="btn btn-c">» SAVE WELCOME</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ GIVEAWAY ═══════════════════════════════════ -->
+  <div class="tab-pane" id="pane-giveaway">
+    <div class="sec">
+      <div class="sec-hd">
+        <h2>Live Giveaways</h2>
+        <button class="ic-btn" onclick="loadGW()" title="Refresh">↺</button>
+      </div>
+      <div class="gw-list" id="gw-list">
+        <div class="empty"><div class="e-icon">🎈</div>No active giveaways</div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-hd"><h2>How to Run a Giveaway</h2></div>
+      <table class="ct">
+        <tr><th>Command</th><th>Description</th></tr>
+        <tr><td><span class="ctag">!gstart &lt;mins&gt; &lt;winners&gt; &lt;prize&gt;</span></td><td style="color:#3a5068">Start a giveaway</td></tr>
+        <tr><td><span class="ctag">!gend &lt;message_id&gt;</span></td>                           <td style="color:#3a5068">End early & pick winners</td></tr>
+        <tr><td><span class="ctag">!greroll &lt;message_id&gt;</span></td>                        <td style="color:#3a5068">Re-roll a new winner</td></tr>
+      </table>
+      <div class="info-box">
+        <span style="color:var(--gold)">$</span> <code style="color:var(--gold)">!gstart 30 2 Nitro Boost</code>
+        — 30-min giveaway, 2 winners, prize: "Nitro Boost".<br>
+        Members react 🎉 to enter. Winners auto-drawn when timer expires.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ AUTO-REPLY ══════════════════════════════════ -->
+  <div class="tab-pane" id="pane-autoreply">
+    <div class="sec">
+      <div class="sec-hd"><h2>Auto-Reply Rules</h2></div>
+      <form id="ar-form" onsubmit="saveAR(event)">
+        <div class="tog-row">
+          <span class="tog-lbl">Enable Auto-Reply</span>
+          <label class="tog"><input type="checkbox" id="ar-on"><span class="tog-sl"></span></label>
+        </div>
+        <div class="fg">
+          <label>📝 Rules (one per line)</label>
+          <textarea id="ar-rules" rows="9"
+            placeholder="hello=Hi there! 👾&#10;thanks=You're welcome! 😊&#10;bye=See you later! 👋" readonly></textarea>
+          <span class="hint">Format: <code>trigger=response</code> &nbsp;·&nbsp; One rule per line</span>
+        </div>
+        <div class="f-acts" id="ar-acts" style="display:none">
+          <button type="submit" class="btn btn-c">» SAVE RULES</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══ COMMANDS ═══════════════════════════════════ -->
+  <div class="tab-pane" id="pane-commands">
+    <div class="sec">
+      <div class="sec-hd"><h2>Command Matrix</h2></div>
+      <table class="ct">
+        <thead><tr><th>Command</th><th>Module</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="ctag">!help</span></td>                            <td><span class="badge bi">Info</span></td>     <td>Show all commands</td></tr>
+          <tr><td><span class="ctag">!ping</span></td>                            <td><span class="badge bi">Info</span></td>     <td>WebSocket latency</td></tr>
+          <tr><td><span class="ctag">!userinfo [@user]</span></td>                <td><span class="badge bi">Info</span></td>     <td>User profile card</td></tr>
+          <tr><td><span class="ctag">!serverinfo</span></td>                      <td><span class="badge bi">Info</span></td>     <td>Server statistics</td></tr>
+          <tr><td><span class="ctag">!avatar [@user]</span></td>                  <td><span class="badge bi">Info</span></td>     <td>Show avatar image</td></tr>
+          <tr><td><span class="ctag">!gstart &lt;m&gt; &lt;n&gt; &lt;prize&gt;</span></td><td><span class="badge bg">Giveaway</span></td><td>Start giveaway</td></tr>
+          <tr><td><span class="ctag">!gend &lt;id&gt;</span></td>                 <td><span class="badge bg">Giveaway</span></td><td>End early</td></tr>
+          <tr><td><span class="ctag">!greroll &lt;id&gt;</span></td>              <td><span class="badge bg">Giveaway</span></td><td>Re-roll winner</td></tr>
+          <tr><td><span class="ctag">!poll &lt;q&gt; | &lt;opt&gt;…</span></td>  <td><span class="badge bp">Poll</span></td>    <td>Reaction poll (up to 9 opts)</td></tr>
+          <tr><td><span class="ctag">!roll [max]</span></td>                      <td><span class="badge bf">Fun</span></td>     <td>Random number</td></tr>
+          <tr><td><span class="ctag">!coinflip</span></td>                        <td><span class="badge bf">Fun</span></td>     <td>Heads or tails</td></tr>
+          <tr><td><span class="ctag">!pick &lt;a&gt; | &lt;b&gt;…</span></td>    <td><span class="badge bf">Fun</span></td>     <td>Random choice</td></tr>
+          <tr><td><span class="ctag">!8ball &lt;question&gt;</span></td>          <td><span class="badge bf">Fun</span></td>     <td>Magic 8-ball</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══ SECURITY ═══════════════════════════════════ -->
+  <div class="tab-pane" id="pane-security">
+    <div class="sec" id="sec-a" style="display:none">
+      <div class="sec-hd"><h2>Change Password</h2></div>
+      <form onsubmit="changePw(event)" style="max-width:340px">
+        <div class="fg">
+          <label>🔑 New Password</label>
+          <div class="inp-wrap">
+            <input type="password" id="pw-new" placeholder="Min 6 characters" autocomplete="new-password">
+            <button type="button" class="eye-btn" onclick="toggleEye('pw-new',this)">👁</button>
+          </div>
+        </div>
+        <div class="fg">
+          <label>🔑 Confirm Password</label>
+          <input type="password" id="pw-cf" placeholder="Repeat password">
+        </div>
+        <button type="submit" class="btn btn-c">» UPDATE PASSWORD</button>
+      </form>
+    </div>
+    <div class="sec" id="sec-g">
+      <div class="empty"><div class="e-icon">🔒</div>Admin login required</div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<div class="footer">⚡ CYBERBOT &nbsp;·&nbsp; MULTI-FUNCTION &nbsp;·&nbsp; CONFIG: <em>.npm/bot.txt</em></div>
+</div><!-- /wrap -->
+
+<!-- Login Modal -->
+<div class="modal" id="login-modal">
+  <div class="m-box">
+    <div class="m-hd">
+      <h3>// ADMIN AUTH</h3>
+      <button class="m-close" onclick="closeLogin()">×</button>
+    </div>
+    <div class="m-body">
+      <form onsubmit="doLogin(event)">
+        <div class="fg">
+          <label>Password</label>
+          <div class="inp-wrap">
+            <input type="password" id="login-pw" placeholder="Enter admin password" autocomplete="current-password">
+            <button type="button" class="eye-btn" onclick="toggleEye('login-pw',this)">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-c" style="width:100%;justify-content:center;margin-top:8px">» LOGIN</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Ambient FX ──────────────────────────────────────────────────
+(function() {
+  // glow orbs
+  [
+    {color:'rgba(0,255,231,.18)', w:400, x:10,  y:20},
+    {color:'rgba(157,78,221,.15)',w:350, x:70,  y:60},
+    {color:'rgba(255,45,120,.12)',w:300, x:40,  y:80},
+  ].forEach((o,i) => {
+    const d = document.createElement('div');
+    d.className = 'orb';
+    d.style.cssText = `width:${o.w}px;height:${o.w}px;left:${o.x}%;top:${o.y}%;background:${o.color};animation-delay:${i*2.5}s`;
+    document.body.appendChild(d);
+  });
+  // particles
+  const colors = ['#00ffe7','#ff2d78','#ffe600','#9d4edd','#00c8ff'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'ptcl';
+    const sz = Math.random()*3+1.5;
+    p.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};box-shadow:0 0 ${sz*4}px currentColor;animation-duration:${Math.random()*14+8}s;animation-delay:${Math.random()*10}s`;
+    document.body.appendChild(p);
+  }
+})();
+
+// ── State ───────────────────────────────────────────────────────
+const T0 = Date.now();
+let isAdmin = false, cfg = {};
+
+document.addEventListener('DOMContentLoaded', () => {
+  checkAuth();
+  uptimeTick();
+  setInterval(loadGW, 10000);
+});
+
+// ── Auth ────────────────────────────────────────────────────────
+function checkAuth() { api('/api/auth/check').then(d => { isAdmin = d.isAdmin; applyUI(); loadCfg(); }); }
+
+function applyUI() {
+  $('b-guest').style.display = isAdmin ? 'none' : 'flex';
+  $('b-admin').style.display = isAdmin ? 'flex'  : 'none';
+  $('auth-btn').textContent  = isAdmin ? '// LOGOUT' : '// LOGIN';
+  $('auth-btn').onclick      = isAdmin ? logout : showLogin;
+
+  ['cfg-acts','wlc-acts','ar-acts'].forEach(id => {
+    const el = $(id); if (el) el.style.display = isAdmin ? 'flex' : 'none';
+  });
+  $('ctrl-sec').style.display = isAdmin ? 'block' : 'none';
+  $('sec-a').style.display    = isAdmin ? 'block' : 'none';
+  $('sec-g').style.display    = isAdmin ? 'none'  : 'block';
+
+  document.querySelectorAll(
+    '#cfg-form input,#cfg-form textarea,#wlc-form input,#wlc-form textarea,#ar-form textarea'
+  ).forEach(el => isAdmin ? el.removeAttribute('readonly') : el.setAttribute('readonly',''));
+}
+
+// ── Config ──────────────────────────────────────────────────────
+function loadCfg() {
+  api('/api/config').then(d => {
+    cfg = d;
+    sv('inp-tok', d.discordToken);
+    sv('inp-pfx', d.commandPrefix || '!');
+    sv('wlc-ch',  d.welcomeChannel);
+    sv('wlc-msg', d.welcomeMessage);
+    sv('ar-rules', (d.autoReplies||'').split('|').join('\n'));
+
+    const wo = $('wlc-on'), ao = $('ar-on');
+    if (wo) wo.checked = d.welcomeEnabled   === 'true';
+    if (ao) ao.checked = d.autoReplyEnabled === 'true';
+
+    $('sp').textContent = d.commandPrefix || '!';
+    $('sa').textContent = (d.autoReplies||'').split('|').filter(p=>p.includes('=')).length;
+    updatePrev(); updateStatus(); loadGW();
+    log('Config loaded', 'ok');
+  }).catch(e => log('Load failed: '+e.message, 'err'));
+}
+
+function saveCfg(e) {
+  e.preventDefault(); if (!isAdmin) return;
+  postJ('/api/config', { discordToken: $('inp-tok').value, commandPrefix: $('inp-pfx').value })
+    .then(r => { log(r.success ? 'Config saved' : 'Save failed', r.success ? 'ok' : 'err'); if(r.success) loadCfg(); });
+}
+function saveWlc(e) {
+  e.preventDefault(); if (!isAdmin) return;
+  postJ('/api/config', {
+    welcomeEnabled: $('wlc-on').checked ? 'true':'false',
+    welcomeChannel: $('wlc-ch').value,
+    welcomeMessage: $('wlc-msg').value,
+  }).then(r => log(r.success ? 'Welcome saved':'Save failed', r.success ? 'ok':'err'));
+}
+function saveAR(e) {
+  e.preventDefault(); if (!isAdmin) return;
+  const rules = $('ar-rules').value.split('\n').map(l=>l.trim()).filter(Boolean).join('|');
+  postJ('/api/config', { autoReplyEnabled: $('ar-on').checked ? 'true':'false', autoReplies: rules })
+    .then(r => { log(r.success ? 'Auto-reply saved':'Save failed', r.success ? 'ok':'err'); if(r.success) loadCfg(); });
+}
+
+// ── Bot ─────────────────────────────────────────────────────────
+function startBot() {
+  if (!isAdmin) return; log('Starting bot…','stp');
+  postJ('/api/bot/start',{}).then(r => {
+    log(r.success ? 'Bot started':'Start failed: '+(r.message||''), r.success ? 'ok':'err');
+    if (r.success) setTimeout(loadCfg, 1200);
+  });
+}
+function stopBot() {
+  if (!isAdmin) return; log('Stopping bot…','stp');
+  postJ('/api/bot/stop',{}).then(r => {
+    log(r.success ? 'Bot stopped':'Stop failed', r.success ? 'wrn':'err');
+    if (r.success) setTimeout(loadCfg, 800);
+  });
+}
+function updateStatus() {
+  const el = $('bot-status'), on = cfg.botStatus === 'online';
+  el.className = 'status-pill '+(on ? 'online':'offline');
+  el.innerHTML = `<span class="s-dot"></span><span class="s-txt">${on?'ONLINE':'OFFLINE'}</span>`;
+  const bs = $('btn-start'), be = $('btn-stop');
+  if (bs) bs.disabled = on;
+  if (be) be.disabled = !on;
+}
+
+// ── Giveaways ───────────────────────────────────────────────────
+function loadGW() {
+  api('/api/giveaways').then(list => {
+    $('sg').textContent = list.length;
+    const box = $('gw-list');
+    if (!list.length) { box.innerHTML='<div class="empty"><div class="e-icon">🎈</div>No active giveaways</div>'; return; }
+    box.innerHTML = list.map(gw => {
+      const diff = Math.max(0, Math.floor((new Date(gw.endsAt)-Date.now())/1000));
+      return `<div class="gw-card">
+        <div>
+          <div class="gw-prize">[ ${esc(gw.prize)} ]</div>
+          <div class="gw-meta">WINNERS: ${gw.winners} · ENDS IN: ${fmtS(diff)} · ID: ${gw.id}</div>
+        </div>
+        <span class="gw-pill">🎟 ${gw.entries}</span>
+      </div>`;
+    }).join('');
+  }).catch(()=>{});
+}
+
+// ── Welcome preview ─────────────────────────────────────────────
+function updatePrev() {
+  const msg = ($('wlc-msg')||{}).value || cfg.welcomeMessage || '';
+  $('wlc-prev').innerHTML = msg
+    .replace('{user}',  '<strong style="color:var(--cyan)">@Member</strong>')
+    .replace('{server}','<strong style="color:var(--cyan)">Cyber District</strong>')
+    .replace('{count}', '<strong style="color:var(--cyan)">1,024</strong>')
+    .replace('{name}',  '<strong style="color:var(--cyan)">Member</strong>')
+    || '<span style="color:var(--muted)">No message set</span>';
+}
+
+// ── Tab ─────────────────────────────────────────────────────────
+function tab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent.includes(name.toUpperCase()))
+  );
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  $('pane-'+name).classList.add('active');
+  if (name === 'giveaway') loadGW();
+}
+
+// ── Login ───────────────────────────────────────────────────────
+function doLogin(e) {
+  e.preventDefault();
+  postJ('/api/auth/login',{password:$('login-pw').value}).then(r => {
+    if (r.success) {
+      isAdmin=true; applyUI(); closeLogin(); log('Admin login OK','ok'); loadCfg();
+    } else {
+      log('Wrong password','err');
+      $('login-pw').style.borderColor='var(--pink)';
+      setTimeout(()=>$('login-pw').style.borderColor='',900);
+    }
+  });
+}
+function logout() {
+  postJ('/api/auth/logout',{}).then(()=>{ isAdmin=false; applyUI(); log('Logged out','wrn'); });
+}
+function changePw(e) {
+  e.preventDefault(); if (!isAdmin) return;
+  const pw=$('pw-new').value, cf=$('pw-cf').value;
+  if (pw.length<6) return log('Min 6 characters','err');
+  if (pw!==cf)     return log('Passwords do not match','err');
+  postJ('/api/auth/change-password',{newPassword:pw}).then(r=>{
+    if (r.success) { alert('Password changed — please log in again.'); logout(); }
+    else log('Change failed','err');
+  });
+}
+
+function showLogin()  { $('login-modal').classList.add('active'); }
+function closeLogin() { $('login-modal').classList.remove('active'); $('login-pw').value=''; }
+document.addEventListener('click', e => { if(e.target===$('login-modal')) closeLogin(); });
+
+// ── Log ─────────────────────────────────────────────────────────
+function log(msg, type='stp') {
+  const box=document.getElementById('log-box');
+  const tm=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  const map={ok:'lok',err:'lerr',wrn:'lwrn',stp:'lstp'};
+  const sym={ok:'✔',err:'✘',wrn:'⚠',stp:'>>'};
+  const d=document.createElement('div');
+  d.className=`le ${map[type]||'lstp'}`;
+  d.innerHTML=`<span class="lt">[${tm}]</span><span class="lm">${sym[type]||'>>'} ${msg}</span>`;
+  box.insertBefore(d,box.firstChild);
+  while(box.children.length>60) box.removeChild(box.lastChild);
+}
+function clrLog() {
+  $('log-box').innerHTML='<div class="le lstp"><span class="lt">[--:--:--]</span><span class="lm">>> LOG CLEARED</span></div>';
+}
+
+// ── Uptime ──────────────────────────────────────────────────────
+function uptimeTick() {
+  setInterval(()=>{
+    const d=Date.now()-T0;
+    $('uptime').textContent=[d/3600000,(d%3600000)/60000,(d%60000)/1000]
+      .map(n=>String(Math.floor(n)).padStart(2,'0')).join(':');
+  },1000);
+}
+
+// ── Helpers ─────────────────────────────────────────────────────
+const $    = id => document.getElementById(id);
+const sv   = (id,v) => { const e=$(id); if(e) e.value=v||''; };
+const esc  = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmtS = s => `${Math.floor(s/60)}m ${s%60}s`;
+const api  = url => fetch(url).then(r=>r.json());
+const postJ= (url,d) => fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());
+
+function toggleEye(id, btn) {
+  const el=$(id);
+  el.type = el.type==='password' ? 'text':'password';
+  btn.textContent = el.type==='password' ? '👁':'🙈';
+}
+</script>
+</body>
+</html>
